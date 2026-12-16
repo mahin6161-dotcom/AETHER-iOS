@@ -124,7 +124,7 @@ public enum EqText {
         let pairs = text.split(separator: ";", omittingEmptySubsequences: true).prefix(maximumPoints)
         var result: [(hz: Float, gainDb: Float)] = []
         for pair in pairs {
-            let values = pair.split { $0 == " " || $0 == "\\t" }
+            let values = pair.split(whereSeparator: { $0.isWhitespace })
             guard values.count >= 2, let hz = Float(values[0]), let gain = Float(values[1]), hz > 0 else { continue }
             result.append((hz, min(max(gain, -40), 40)))
         }
