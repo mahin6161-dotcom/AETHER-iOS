@@ -156,12 +156,12 @@ public final class AudioSessionManager {
         ) { [weak self] notification in
             guard let self = self,
                 let userInfo = notification.userInfo,
-                let optionsValue = userInfo[AVAudioSession.interruptionKey] as? UInt32,
+                let optionsValue = userInfo[AVAudioSession.interruptionOptionKey] as? UInt,
                 let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue) else { return }
 
             self.handleInterruption(
                 options: options,
-                idleDuration: userInfo[AVAudioSession.interruptionDurationKey] as? TimeInterval ?? 0
+                idleDuration: 0
             )
         }
     }
@@ -182,7 +182,7 @@ public final class AudioSessionManager {
             case AVAudioSession.PortType.airPlay:
                 currentRoute = .airplay
             case AVAudioSession.PortType.headsetMic,
-                 AVAudioSession.PortType.headset:
+                 AVAudioSession.PortType.headphones:
                 currentRoute = .wiredHeadset
             case AVAudioSession.PortType.usbAudio:
                 currentRoute = .usbDAC
@@ -219,13 +219,15 @@ public final class AudioSessionManager {
         // For now, we just report the measured format
         // Basic check: 44.1kHz or 48kHz, 16-bit or 24-bit stereo
         // This is a measured report, not a guarantee
-        if sampleRate.isMultiple(of: 44_100) || sampleRate.isMultiple(of: 48_000) {
+        if sampleRate.truncatingRemainder(dividingBy: 44_100) == 0 ||
+            sampleRate.truncatingRemainder(dividingBy: 48_000) == 0 {
             if channels == 2 {
                 bitPerfectStatus = .bitPerfect
             } else {
                 bitPerfectStatus = .lossy
             }
-        } else if sampleRate.isMultiple(of: 88_200) || sampleRate.isMultiple(of: 96_000) {
+        } else if sampleRate.truncatingRemainder(dividingBy: 88_200) == 0 ||
+                    sampleRate.truncatingRemainder(dividingBy: 96_000) == 0 {
             bitPerfectStatus = .bitPerfect
         } else {
             bitPerfectStatus = .resampled
