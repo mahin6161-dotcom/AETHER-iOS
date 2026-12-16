@@ -12,15 +12,12 @@ public struct LyricsView: View {
         self._positionMs = positionMs
     }
 
-    private var mode: AetherLyricsMode {
-        get { AetherLyricsMode(rawValue: modeRaw) ?? .verse }
-        set { modeRaw = newValue.rawValue }
-    }
+    private var mode: AetherLyricsMode { AetherLyricsMode(rawValue: modeRaw) ?? .verse }
 
     public var body: some View {
         VStack(spacing: 12) {
-            Picker("Lyrics style", selection: Binding(get: { mode }, set: { mode = $0 })) {
-                ForEach(AetherLyricsMode.allCases) { Text($0.rawValue).tag($0) }
+            Picker("Lyrics style", selection: $modeRaw) {
+                ForEach(AetherLyricsMode.allCases) { Text($0.rawValue).tag($0.rawValue) }
             }
             .pickerStyle(.segmented)
             .padding(.horizontal)
