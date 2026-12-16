@@ -202,38 +202,21 @@ public final class AudioSessionManager {
     }
 
     private func updateBitPerfectStatus() {
-        // Check if the current format is bit-perfect
-        // This measures the actual format rather than guessing
-        let currentFormat = audioSession.inputAndOutput?.outputFormat(forBus: 0)
+        // Read the active session's measured output format.
+        let sampleRate = audioSession.sampleRate
+        let channels = audioSession.outputNumberOfChannels
 
-        if let format = currentFormat {
-            // Measure: sample rate, bit depth, format type
-            let sampleRate = format.sampleRate
-            let channels = format.channelCount
-
-            // Simple bit-perfect check:
-            // - If format is exactly what we requested, it's bit-perfect
-            // - Otherwise, report what we measured
-            if isBitPerfectMode {
-                checkBitPerfect(format: format)
-            } else {
-                bitPerfectStatus = .unknown
-            }
-
-            // Default: report measured format, don't guess
-            // (already set above or below)
+        if isBitPerfectMode {
+            checkBitPerfect(sampleRate: sampleRate, channels: channels)
         } else {
             bitPerfectStatus = .unknown
         }
     }
 
-    private func checkBitPerfect(format: AVAudioFormat) {
+    private func checkBitPerfect(sampleRate: Double, channels: Int) {
         // In a full implementation, this would compare the source format
         // with the actual output format to determine if bit-perfect
         // For now, we just report the measured format
-        let sampleRate = format.sampleRate
-        let channels = format.channelCount
-
         // Basic check: 44.1kHz or 48kHz, 16-bit or 24-bit stereo
         // This is a measured report, not a guarantee
         if sampleRate.isMultiple(of: 44_100) || sampleRate.isMultiple(of: 48_000) {

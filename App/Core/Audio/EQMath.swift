@@ -74,7 +74,7 @@ public enum EqMath {
     ///   - filter: EqFilter shape, frequency, gain, quality
     ///   - sampleRate: Frequency in Hz (default: 48000.0, port from Android DrawnAt)
     /// - Returns: [b0, b1, b2, a1, a2] normalised (a0 = 1)
-    public static func coefficients(filter: EqFilter, sampleRate: Double = DrawnAt) -> [Double] {
+    public static func coefficients(filter: EqFilter, sampleRate: Double = 48_000.0) -> [Double] {
         let w = 2 * .pi * filter.hz / sampleRate
         let c = cos(w)
         let alpha = sin(w) / (2 * filter.q)
@@ -122,7 +122,7 @@ public enum EqMath {
     ///   - hz: Frequency to evaluate at
     ///   - sampleRate: Sample rate (default: 48000)
     /// - Returns: Gain in dB at that frequency
-    public static func responseDb(coefficients: [Double], hz: Double, sampleRate: Double = DrawnAt) -> Double {
+    public static func responseDb(coefficients: [Double], hz: Double, sampleRate: Double = 48_000.0) -> Double {
         let w = 2 * .pi * hz / sampleRate
         let cw = cos(w)
         let sw = sin(w)
@@ -140,7 +140,7 @@ public enum EqMath {
 
     // MARK: - Usable Filters (port from Android usable())
     /// Filters usable at given sample rate: hz < fs * 0.45
-    public static func usable(filters: [EqFilter], sampleRate: Double = DrawnAt) -> [EqFilter] {
+    public static func usable(filters: [EqFilter], sampleRate: Double = 48_000.0) -> [EqFilter] {
         filters.filter { filter in
             filter.hz < sampleRate * 0.45
         }
@@ -152,7 +152,7 @@ public enum EqMath {
     /// - Parameter filters: List of EqFilter
     /// - Parameter sampleRate: Sample rate (default: 48000)
     /// - Returns: Maximum gain in dB over what can be heard
-    public static func peakDb(filters: [EqFilter], sampleRate: Double = DrawnAt) -> Double {
+    public static func peakDb(filters: [EqFilter], sampleRate: Double = 48_000.0) -> Double {
         let here = usable(filters: filters, sampleRate: sampleRate)
         guard !here.isEmpty else { return 0.0 }
 

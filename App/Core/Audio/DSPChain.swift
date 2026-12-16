@@ -405,7 +405,7 @@ public final class TrackAnalyzer {
 
     /// Estimate energy contour (RMS over time windows)
     private func estimateEnergyContour(from audio: [Float], sampleRate: Double) -> [Float] {
-        let windowSize = sampleRate / 10  // 10 Hz analysis rate
+        let windowSize = max(Int(sampleRate / 10), 1)  // 10 Hz analysis rate
         var contour: [Float] = []
 
         let numWindows = Int(ceil(Float(audio.count) / Float(windowSize)))
