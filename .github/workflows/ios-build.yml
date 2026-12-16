@@ -38,7 +38,7 @@ jobs:
     - name: Setup Xcode
       uses: maximilian/setup-xcode-action@v2
       with:
-        xcode-version: ${{ github.inputs.xcode-version || '15.4' }}
+        xcode-version: ${{ inputs.xcode-version || '15.4' }}
 
     - name: Resolve SPM dependencies
       run: |
