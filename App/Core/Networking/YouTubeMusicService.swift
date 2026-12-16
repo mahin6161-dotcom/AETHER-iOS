@@ -41,6 +41,8 @@ public final class YouTubeMusicService: ObservableObject {
     private var clientVersion = "1.20261031.09.00"
     private var visitorData: String?
     private var configLoadedAt: Date?
+    private var streamCache: [String: (url: URL, expiresAt: Date?)] = [:]
+    private var lastWorkingPlayer: String?
 
     private init() {}
 
@@ -52,14 +54,10 @@ public final class YouTubeMusicService: ObservableObject {
         defer { isLoading = false }
         do {
             try await loadPageConfigIfNeeded()
+            var client: [String: Any] = ["clientName": "WEB_REMIX", "clientVersion": clientVersion, "hl": "en", "gl": regionCode]
+            if let visitorData { client["visitorData"] = visitorData }
             let body: [String: Any] = [
-                "context": ["client": [
-                    "clientName": "WEB_REMIX",
-                    "clientVersion": clientVersion,
-                    "hl": "en",
-                    "gl": Locale.current.regionCode ?? "US",
-                    "visitorData": visitorData as Any
-                ]],
+                "context": ["client": client],
                 "query": clean,
                 "params": "EgWKAQIIAWoKEAMQBBAJEAQ"
             ]
@@ -74,12 +72,15 @@ public final class YouTubeMusicService: ObservableObject {
     }
 
     public func resolveAudioURL(videoID: String) async throws -> URL {
+        if let cached = streamCache[videoID], cached.expiresAt.map({ $0.timeIntervalSinceNow > 60 }) ?? true { return cached.url }
         let apps: [[String: Any]] = [
             ["name": "VISIONOS", "id": 101, "version": "1.02", "userAgent": "com.google.visionos.youtube/1.02 (Apple Vision Pro; visionOS 25.6)", "deviceMake": "Apple", "deviceModel": "RealityDevice14,1", "osName": "visionOS", "osVersion": "25.6.0"],
-            ["name": "IOS", "id": 5, "version": "21.03.2", "userAgent": "com.google.ios.youtube/21.03.2 (iPhone; iOS 18.7)", "deviceMake": "Apple", "deviceModel": "iPhone16,2", "osName": "iPhone", "osVersion": "18.7.2"]
+            ["name": "IOS", "id": 5, "version": "21.03.2", "userAgent": "com.google.ios.youtube/21.03.2 (iPhone; iOS 18.7)", "deviceMake": "Apple", "deviceModel": "iPhone16,2", "osName": "iPhone", "osVersion": "18.7.2"],
+            ["name": "ANDROID_VR", "id": 28, "version": "1.65.10", "userAgent": "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; Android 12L)", "deviceMake": "Oculus", "deviceModel": "Quest 3", "osName": "Android", "osVersion": "12L"]
         ]
+        let orderedApps = apps.sorted { (lastWorkingPlayer == $0["name"] as? String ? 0 : 1) < (lastWorkingPlayer == $1["name"] as? String ? 0 : 1) }
         var lastReason = ""
-        for app in apps {
+        for app in orderedApps {
             do {
                 let client: [String: Any] = [
                     "clientName": app["name"]!, "clientVersion": app["version"]!,
@@ -111,10 +112,45 @@ public final class YouTubeMusicService: ObservableObject {
                         if lopus != ropus { return lopus }
                         return (lhs["bitrate"] as? Int ?? 0) > (rhs["bitrate"] as? Int ?? 0)
                     }
-                if let value = candidates.first?["url"] as? String, let url = URL(string: value) { return url }
+                for candidate in candidates.prefix(2) {
+                    guard let value = candidate["url"] as? String, let url = URL(string: value) else { continue }
+                    let length = Int64(candidate["contentLength"] as? Int ?? 0) > 0
+                        ? Int64(candidate["contentLength"] as? Int ?? 0)
+                        : Int64(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "clen" })?.value ?? "")
+                    if await streamServes(url: url, contentLength: length > 0 ? length : nil) {
+                        let expiry = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "expire" })?.value.flatMap { TimeInterval($0) }.map(Date.init(timeIntervalSince1970:))
+                        streamCache[videoID] = (url, expiry)
+                        lastWorkingPlayer = app["name"] as? String
+                        return url
+                    }
+                }
             } catch { lastReason = error.localizedDescription }
         }
         throw YouTubeMusicError.unavailable(lastReason.isEmpty ? YouTubeMusicError.noPlayableStream.localizedDescription : lastReason)
+    }
+
+    private func streamServes(url: URL, contentLength: Int64?) async -> Bool {
+        async let head = rangeProbe(url: url, range: "bytes=0-1")
+        let headOK = await head
+        let tailOK: Bool
+        if let contentLength, contentLength > 2 {
+            tailOK = await rangeProbe(url: url, range: "bytes=\(contentLength - 2)-\(contentLength - 1)")
+        } else {
+            tailOK = true
+        }
+        return headOK && tailOK
+    }
+
+    private func rangeProbe(url: URL, range: String) async -> Bool {
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.setValue(range, forHTTPHeaderField: "Range")
+        request.timeoutInterval = 8
+        do {
+            let (_, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse else { return false }
+            return (200..<300).contains(http.statusCode)
+        } catch { return false }
     }
 
     private func loadPageConfigIfNeeded() async throws {
@@ -129,12 +165,15 @@ public final class YouTubeMusicService: ObservableObject {
         configLoadedAt = Date()
     }
 
+    private var regionCode: String { (Locale.current.regionCode ?? "US").uppercased().count == 2 ? (Locale.current.regionCode ?? "US").uppercased() : "US" }
+
     private func post(endpoint: String, body: [String: Any], origin: URL, headers: [String: String] = [:]) async throws -> [String: Any] {
         let url = endpoint.hasPrefix("http") ? URL(string: endpoint)! : URL(string: "\(origin.absoluteString)/youtubei/v1/\(endpoint)?prettyPrint=false")!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.httpBody = try JSONSerialization.data(withJSONObject: body.compactMapValues { $0 is NSNull ? nil : $0 })
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(origin.absoluteString, forHTTPHeaderField: "Origin")
         request.setValue(origin.absoluteString + "/", forHTTPHeaderField: "Referer")
         headers.forEach { request.setValue($1, forHTTPHeaderField: $0) }
