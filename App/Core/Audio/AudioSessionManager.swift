@@ -249,28 +249,6 @@ public final class AudioSessionManager {
         }
     }
 
-    private func checkBitPerfect(format: AVAudioFormat) {
-        // In a full implementation, this would compare the source format
-        // with the actual output format to determine if bit-perfect
-        // For now, we just report the measured format
-        let sampleRate = format.sampleRate
-        let channels = format.channelCount
-
-        // Basic check: 44.1kHz or 48kHz, 16-bit or 24-bit stereo
-        // This is a measured report, not a guarantee
-        if sampleRate.isMultiple(of: 44_100) || sampleRate.isMultiple(of: 48_000) {
-            if channels == 2 {
-                bitPerfectStatus = .bitPerfect
-            } else {
-                bitPerfectStatus = .lossy
-            }
-        } else if sampleRate.isMultiple(of: 88_200) || sampleRate.isMultiple(of: 96_000) {
-            bitPerfectStatus = .bitPerfect
-        } else {
-            bitPerfectStatus = .resampled
-        }
-    }
-
     // MARK: - Private: Start Observing
 
     private func startObserving() {
