@@ -1,16 +1,9 @@
 name: AETHER
 options:
-  bundleIdentifier: com.aether.music
   deploymentTarget: "15.0"
-  useXCFrameworks: true
-  enableCPUArchs: [arm64]
-  disableCPUArchs: [arm64e]
-
-platforms:
-  - iOS
 
 targets:
-  - name: AETHER
+  AETHER:
     type: application
     platform: iOS
     deploymentTarget: "15.0"
