@@ -89,7 +89,6 @@ jobs:
         xcodebuild archive \
           -project AETHER.xcodeproj \
           -scheme AETHER \
-          -destination "generic/platform=iOS Device" \
           -configuration Release \
           -archivePath ./build/AETHER.xcarchive \
           clean archive \
