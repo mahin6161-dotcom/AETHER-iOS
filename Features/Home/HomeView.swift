@@ -37,6 +37,8 @@ public struct HomeView: View {
                     PlayerView()
                         .padding(.horizontal)
 
+                    OnlineSearchView()
+
                     // Recommendations section
                     VStack(alignment: .leading, spacing: 16) {
                         Text("Recommendations")
