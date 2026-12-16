@@ -3,18 +3,6 @@
 
 import Foundation
 
-// MARK: - EqFilter typealias for this module
-public typealias EqFilter = EQMath.EqFilter
-
-// MARK: - EqKind typealias for this module
-public typealias EqKind = EQMath.EqKind
-
-// MARK: - EqShape typealias for this module
-public typealias EqShape = EQMath.EqShape
-
-// MARK: - EqProfile typealias for this module
-public typealias EqProfile = EQMath.EqProfile
-
 // MARK: - EqTunings (port from Android object)
 public enum EqTunings {
     // MARK: - Flat tuning
@@ -122,17 +110,13 @@ public enum EqTunings {
 
     // MARK: - All kind (for EQKind enumeration)
     /// All presets as EqKind.tuning profiles
-    public static var allKinds: [EqProfile] {
-        allPresets.map { .tuning($0) }
+    public static var allKinds: [EqKind] {
+        Array(repeating: .tuning, count: allPresets.count)
     }
 }
 
 // MARK: - EQKind extension (port from Android EqKind enum)
-public enum EqKind: String, CaseIterable {
-    case tuning = "Tuning"
-    case headphones = "Headphones"
-    case imported = "Imported"
-
+extension EqKind {
     /// All built-in tuning profiles
     public static var tunings: [EqProfile] {
         EqTunings.allPresets
