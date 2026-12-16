@@ -114,9 +114,9 @@ public final class YouTubeMusicService: ObservableObject {
                     }
                 for candidate in candidates.prefix(2) {
                     guard let value = candidate["url"] as? String, let url = URL(string: value) else { continue }
-                    let length = Int64(candidate["contentLength"] as? Int ?? 0) > 0
-                        ? Int64(candidate["contentLength"] as? Int ?? 0)
-                        : Int64(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "clen" })?.value ?? "")
+                    let advertisedLength = Int64(candidate["contentLength"] as? Int ?? 0)
+                    let queryLength = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "clen" })?.value.flatMap(Int64.init)
+                    let length: Int64? = advertisedLength > 0 ? advertisedLength : queryLength
                     if await streamServes(url: url, contentLength: length > 0 ? length : nil) {
                         let expiry = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "expire" })?.value.flatMap { TimeInterval($0) }.map(Date.init(timeIntervalSince1970:))
                         streamCache[videoID] = (url, expiry)
