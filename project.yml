@@ -9,11 +9,9 @@ targets:
     deploymentTarget: "15.0"
     sources:
       - App
-      - Audio
       - DesignSystem
       - Features
       - AetherApp.swift
-    resources:
       - Assets.xcassets
     settings:
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
