@@ -88,6 +88,7 @@ jobs:
       run: |
         xcodebuild archive \
           -project AETHER.xcodeproj \
+          -scheme AETHER \
           -target AETHER \
           -destination "generic/platform=iOS Device" \
           -configuration Release \
