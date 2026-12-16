@@ -5,10 +5,6 @@ import Foundation
 
 // MARK: - EqTunings (port from Android object)
 public enum EqTunings {
-    // MARK: - Flat tuning
-    /// The music as it was mastered
-    case flat
-
     // MARK: - Preset tunings (port from Android EqTunings object)
     // Each tuning is an EqProfile with id, name, kind, filters, optional detail
 
