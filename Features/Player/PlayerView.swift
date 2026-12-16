@@ -39,6 +39,11 @@ public struct PlayerView: View {
             HStack {
                 Text(format(player.position))
                 Spacer()
+                Button { player.previous() } label: {
+                    Image(systemName: "backward.fill")
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Previous track")
                 Button { player.togglePlayback() } label: {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                         .font(.title2)
@@ -48,6 +53,11 @@ public struct PlayerView: View {
                         .clipShape(Circle())
                 }
                 .disabled(player.track == nil)
+                Button { player.next() } label: {
+                    Image(systemName: "forward.fill")
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Next track")
                 Spacer()
                 Text(format(player.duration))
             }
@@ -63,6 +73,21 @@ public struct PlayerView: View {
                     .buttonStyle(.bordered)
                     .tint(.aetherWhite)
             }
+
+            HStack {
+                Toggle("Shuffle", isOn: $player.shuffleEnabled)
+                Spacer()
+                Menu {
+                    ForEach(AetherRepeatMode.allCases, id: \.self) { mode in
+                        Button(mode.rawValue.capitalized) { player.repeatMode = mode }
+                    }
+                } label: {
+                    Label("Repeat: \(player.repeatMode.rawValue.capitalized)", systemImage: "repeat")
+                        .font(.caption)
+                }
+            }
+            .font(.caption)
+            .foregroundColor(.aetherSilver)
 
             if let message = player.errorMessage ?? streamError {
                 Text(message).font(.caption).foregroundColor(.red.opacity(0.9))
