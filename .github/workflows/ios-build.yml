@@ -43,13 +43,11 @@ jobs:
         xcode-select -p
         xcodebuild -version
 
-    - name: Resolve SPM dependencies
-      run: |
-        swift package resolve
-
     - name: Validate Xcode project
       run: |
-        xcodebuild -list -project AETHER.xcodeproj 2>&1 || true
+        set -euo pipefail
+        test -d AETHER.xcodeproj
+        xcodebuild -list -project AETHER.xcodeproj
 
     - name: Build for iOS Device
       run: |
