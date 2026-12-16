@@ -62,14 +62,15 @@ targets:
         NSMicrophoneUsageDescription: "AETHER uses the microphone for voice commands."
         NSBluetoothPeripheralUsageDescription: "AETHER connects to Bluetooth audio devices."
         NSBluetoothAlwaysUsageDescription: "AETHER connects to Bluetooth audio devices in the background."
-    schemes:
-      AETHER:
-        build:
-          targets:
-            AETHER: all
-        run:
-          config: Release
-        archive:
-          config: Release
-        test:
-          config: Debug
+
+schemes:
+  AETHER:
+    build:
+      targets:
+        AETHER: all
+    run:
+      config: Release
+    archive:
+      config: Release
+    test:
+      config: Debug
