@@ -24,9 +24,7 @@ public struct HomeView: View {
     // MARK: - Body
 
     public var body: some View {
-        ZStack(alignment: .bottom) {
-            // Main content
-            ScrollView(showsIndicators: false) {
+        ScrollView(showsIndicators: false) {
                 VStack(spacing: 24) {
 
                     // Halftone Statue (top of home screen)
@@ -54,12 +52,13 @@ public struct HomeView: View {
                 }
                 .padding(.bottom, 32)
             }
-
-            // Glass tab bar (single glass, never changed)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             AetherTabBar(selection: $selection, tabs: AetherTabBar.default)
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+                .background(Color.aetherBlack.opacity(0.96))
         }
-        .background(Color.aetherBlack)
-        .ignoresSafeArea()
+        .background(Color.aetherBlack.ignoresSafeArea())
         .onAppear {
             // Initialize on appear
             viewModel.onAppear()
