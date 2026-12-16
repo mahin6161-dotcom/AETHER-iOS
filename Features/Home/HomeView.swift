@@ -123,6 +123,10 @@ class HomeViewModel: ObservableObject {
         Task { await loadRecommendations() }
     }
 
+    func onAppear() {
+        // State is loaded by the initializer; retained for the view lifecycle hook.
+    }
+
     // Load recommendations
     private func loadRecommendations() async {
         // In full implementation, would fetch from music sources

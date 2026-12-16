@@ -75,10 +75,13 @@ public enum EqMath {
     ///   - sampleRate: Frequency in Hz (default: 48000.0, port from Android DrawnAt)
     /// - Returns: [b0, b1, b2, a1, a2] normalised (a0 = 1)
     public static func coefficients(filter: EqFilter, sampleRate: Double = 48_000.0) -> [Double] {
-        let w = 2 * .pi * filter.hz / sampleRate
+        let frequency = Double(filter.hz)
+        let gainDb = Double(filter.gainDb)
+        let quality = Double(filter.q)
+        let w = 2 * .pi * frequency / sampleRate
         let c = cos(w)
-        let alpha = sin(w) / (2 * filter.q)
-        let a = pow(10, filter.gainDb / 40.0)
+        let alpha = sin(w) / (2 * quality)
+        let a = pow(10, gainDb / 40.0)
         let shelf = 2 * sqrt(a) * alpha
 
         var raw: [Double]
@@ -142,7 +145,7 @@ public enum EqMath {
     /// Filters usable at given sample rate: hz < fs * 0.45
     public static func usable(filters: [EqFilter], sampleRate: Double = 48_000.0) -> [EqFilter] {
         filters.filter { filter in
-            filter.hz < sampleRate * 0.45
+            Double(filter.hz) < sampleRate * 0.45
         }
     }
 

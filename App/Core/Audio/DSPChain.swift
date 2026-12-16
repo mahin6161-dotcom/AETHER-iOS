@@ -326,7 +326,7 @@ public final class TransitionFilterProcessor {
 
         // Bass swap if requested
         if applyBassSwap {
-            result = applyBassSwap(sample: result)
+            result = self.applyBassSwap(sample: result)
         }
 
         // Echo effect

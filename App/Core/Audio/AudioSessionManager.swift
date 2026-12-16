@@ -87,7 +87,7 @@ public final class AudioSessionManager {
 
         do {
             // Set category for playback
-            try audioSession.setCategory(.playback, mode: .default, options: [.mixOthers, .allowAirPlay])
+            try audioSession.setCategory(.playback, mode: .default, options: [.mixWithOthers, .allowAirPlay])
 
             // Set session active
             try audioSession.setActive(true)
@@ -156,7 +156,7 @@ public final class AudioSessionManager {
         ) { [weak self] notification in
             guard let self = self,
                 let userInfo = notification.userInfo,
-                let optionsValue = userInfo[AVAudioSession.interruptionOptionKey] as? UInt,
+                let optionsValue = userInfo["AVAudioSessionInterruptionOptionKey"] as? UInt,
                 let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue) else { return }
 
             self.handleInterruption(
@@ -174,17 +174,17 @@ public final class AudioSessionManager {
             let portType = output.portType
 
             switch portType {
-            case AVAudioSession.PortType.speaker:
+            case .speaker:
                 currentRoute = .speaker
-            case AVAudioSession.PortType.bluetoothA2DP,
-                 AVAudioSession.PortType.bluetoothLE:
+            case .bluetoothA2DP,
+                 .bluetoothLE:
                 currentRoute = .bluetooth
-            case AVAudioSession.PortType.airPlay:
+            case .airPlay:
                 currentRoute = .airplay
-            case AVAudioSession.PortType.headsetMic,
-                 AVAudioSession.PortType.headphones:
+            case .headsetMic,
+                 .headphones:
                 currentRoute = .wiredHeadset
-            case AVAudioSession.PortType.usbAudio:
+            case .usbAudio:
                 currentRoute = .usbDAC
             default:
                 currentRoute = .unknown

@@ -86,7 +86,7 @@ public enum EqTunings {
     )
 
     // MARK: - All presets (ordered list)
-    public static let allPresets = [
+    public static let allPresets: [EqProfile] = [
         flat,
         bass,
         warm,

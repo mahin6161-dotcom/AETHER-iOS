@@ -112,17 +112,17 @@ public enum AetherTextStyle {
     public func text(_ string: String) -> Text {
         switch self {
         case .wordmark:
-            return Text(string).font(.PinyonScript.wordmark).foregroundColor(.aetherWhite)
+            return Text(string).font(PinyonScript.wordmark).foregroundColor(.aetherWhite)
         case .pageTitle:
-            return Text(string).font(.PinyonScript.pageName).foregroundColor(.aetherWhite)
+            return Text(string).font(PinyonScript.pageName).foregroundColor(.aetherWhite)
         case .sectionHeading:
-            return Text(string).font(.EBGaramond.medium).foregroundColor(.aetherWhite)
+            return Text(string).font(EBGaramond.medium).foregroundColor(.aetherWhite)
         case .trackName:
-            return Text(string).font(.Montserrat.bold).foregroundColor(.aetherWhite)
+            return Text(string).font(Montserrat.bold).foregroundColor(.aetherWhite)
         case .caption:
-            return Text(string).font(.Montserrat.regular).foregroundColor(.aetherSilver)
+            return Text(string).font(Montserrat.regular).foregroundColor(.aetherSilver)
         case .metadata:
-            return Text(string).font(.Montserrat.small).foregroundColor(.aetherMediumGrey)
+            return Text(string).font(Montserrat.small).foregroundColor(.aetherMediumGrey)
         }
     }
 }
@@ -133,7 +133,7 @@ public enum AetherTextStyle {
 public struct AetherTitle: ViewModifier {
     public func body(content: Content) -> some View {
         content
-            .font(.EBGaramond.medium)
+            .font(EBGaramond.medium)
             .foregroundColor(.aetherWhite)
             .tracking(2)  // Slight tracking for capitals
     }
@@ -142,7 +142,7 @@ public struct AetherTitle: ViewModifier {
 public struct AetherName: ViewModifier {
     public func body(content: Content) -> some View {
         content
-            .font(.Montserrat.bold)
+            .font(Montserrat.bold)
             .foregroundColor(.aetherWhite)
     }
 }
@@ -150,7 +150,7 @@ public struct AetherName: ViewModifier {
 public struct AetherCaption: ViewModifier {
     public func body(content: Content) -> some View {
         content
-            .font(.Montserrat.regular)
+            .font(Montserrat.regular)
             .foregroundColor(.aetherSilver)
     }
 }

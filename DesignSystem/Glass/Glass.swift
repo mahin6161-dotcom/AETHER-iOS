@@ -50,11 +50,11 @@ public struct LiquidGlass {
 
 // Base glass view with liquid glass aesthetic
 // Samples the page by reference (drawn every frame)
-public struct GlassView: View {
-    let sampledContent: () -> View  // Content that glass sits on top of
+public struct GlassView<Content: View>: View {
+    let sampledContent: () -> Content  // Content that glass sits on top of
     let frost: CGFloat              // Frost level in dp (default: 8)
 
-    public init(frost: CGFloat = LiquidGlass.frost, @ViewBuilder content: @escaping () -> View) {
+    public init(frost: CGFloat = LiquidGlass.frost, @ViewBuilder content: @escaping () -> Content) {
         self.frost = frost
         self.sampledContent = content
     }
@@ -268,7 +268,7 @@ public struct HalftoneLattice {
     let pairings: [(Int, Int)]
 
     // Print order: which print is active at any time
-    let printOrder: [Int]
+    var printOrder: [Int]
 
     // Constructor for 12-print halftone statue
     public init(size: CGSize) {
@@ -357,7 +357,7 @@ public struct HalftoneStatue: View {
         cycleTimer = Timer.scheduledTimer(withTimeInterval: 9.0, repeats: true) { _ in
             // Advance to next print configuration
             lattice?.advancePrint()
-            withAnimation(.spring(response: 1.5, damping: 0.8)) {
+            withAnimation(.spring(response: 1.5, dampingFraction: 0.8)) {
                 currentPrintIndex = (currentPrintIndex + 1) % statues.count
                 animationProgress = 0
             }
@@ -420,12 +420,12 @@ public struct HalftoneStatue: View {
 public class HalftoneAnimator {
     // Spring animation with named response and damping
     public static func spring(response: CGFloat = 1.5, damping: CGFloat = 0.8) -> Animation {
-        Animation.spring(response: response, damping: damping)
+        Animation.spring(response: response, dampingFraction: damping)
     }
 
     // Quick spring for subtle transitions
     public static func quickSpring() -> Animation {
-        Animation.spring(response: 0.8, damping: 0.9)
+        Animation.spring(response: 0.8, dampingFraction: 0.9)
     }
 }
 
