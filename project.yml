@@ -1,0 +1,44 @@
+name: AETHER
+options:
+  bundleIdentifier: com.aether.music
+  deploymentTarget: "15.0"
+  useXCFrameworks: true
+  enableCPUArchs: [.arm64]
+  disableCPUArchs: [.arm64e]
+
+platforms:
+  - iOS
+
+targets:
+  - name: AETHER
+    type: application
+    platforms:
+      - iOS
+    dependencies:
+      - .package(path: "/")
+    settings:
+      - name: ASSETCATALOG_COMPILER_APPICON_NAME
+        value: "AppIcon"
+      - name: MARKETING_VERSION
+        value: "1.0"
+      - name: CURRENT_PROJECT_VERSION
+        value: "1"
+    plugins:
+      - name:SwiftGen
+        config:
+          prefix: Aether
+    sources:
+      - AetherApp.swift
+    resources:
+      - DesignSystem/Colors/AetherColors.swift
+      - DesignSystem/Typography/Typography.swift
+      - DesignSystem/Glass/Glass.swift
+      - DesignSystem/Halftone/HalftoneStatue.swift
+      - Features/Home/HomeView.swift
+      - Features/Home/ContentView.swift
+    items:
+      - name: Main
+        type: wrapper
+        settings:
+          - name: SWIFT_VERSION
+            value: "5.7"

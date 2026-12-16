@@ -1,0 +1,20 @@
+# Xcode
+*.pbxproj
+!project.xcworkspace/
+!.xcodeproj/
+*.xccheckout
+*.moved-aside
+DerivedData/
+build/
+*.ipa
+*.xcuserstate
+*.xccleanup
+
+# SwiftPM
+.Package.resolved
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store

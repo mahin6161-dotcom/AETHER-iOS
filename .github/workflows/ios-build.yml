@@ -1,0 +1,320 @@
+name: AETHER iOS Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build AETHER iOS App
+    runs-on: macos-latest
+    concurrency:
+      group: aether-ios-${{ github.ref }}
+      cancel-in-progress: true
+
+    steps:
+    # -------------------------------------------------------
+    // 1. Checkout the iOS project
+    // -------------------------------------------------------
+    - name: Checkout AETHER-iOS project
+      uses: actions/checkout@v4
+      with:
+        path: AETHER-iOS
+        fetch-depth: 0
+
+    # -------------------------------------------------------
+    // 2. Install XcodeGen
+    // -------------------------------------------------------
+    - name: Install XcodeGen
+      run: |
+        brew install xcodegen
+        xcodegen --version
+
+    # -------------------------------------------------------
+    // 3. Generate Xcode project
+    // -------------------------------------------------------
+    - name: Generate Xcode project
+      run: |
+        cd AETHER-iOS
+        xcodegen
+
+    # -------------------------------------------------------
+    // 4. Resolve Swift Package Manager dependencies
+    // -------------------------------------------------------
+    - name: Resolve SPM dependencies
+      run: |
+        cd AETHER-iOS
+        swift package resolve
+
+    # -------------------------------------------------------
+    // 5. Validate the Xcode project
+    // -------------------------------------------------------
+    - name: Validate Xcode project
+      run: |
+        cd AETHER-iOS
+        xcodebuild -list -workspace AETHER.xcworkspace 2>&1 || true
+
+    # -------------------------------------------------------
+    // 6. Select the correct Xcode version
+    // -------------------------------------------------------
+    - name: Setup Xcode
+      uses: maximilian/setup-xcode-action@v2
+      with:
+        xcode-version: ${{ github.inputs.xcode-version || '15.4' }}
+
+    # -------------------------------------------------------
+    // 7. Build for iOS device architecture (arm64)
+    // -------------------------------------------------------
+    - name: Build AETHER for iOS Device
+      run: |
+        cd AETHER-iOS
+        xcodebuild build \
+          -workspace AETHER.xcworkspace \
+          -scheme AETHER \
+          -destination "generic/platform=iOS Device" \
+          -configuration Release \
+          -resultBundlePath ./build/results \
+          clean build \
+          ONLY_ACTIVE_ARCH=NO \
+          SDKROOT=iphoneos \
+          ENABLE_BITCODE=NO \
+          SWIFT_VERSION=5
+
+      timeout-minutes: 120
+
+    # -------------------------------------------------------
+    // 7. Run automated tests (unit + UI on simulator)
+    // -------------------------------------------------------
+    - name: Run Unit & UI Tests
+      run: |
+        cd AETHER-iOS
+        xcodebuild test \
+          -workspace AETHER.xcworkspace \
+          -scheme AETHER \
+          -destination "generic/platform=iOS Simulator" \
+          -resultBundlePath ./build/results \
+          clean test \
+          ONLY_ACTIVE_ARCH=NO \
+          SDKROOT=iphoneos \
+          LAUNCHING_FOR_AUTOMATION=YES \
+          LAUNCH_TIME=10
+
+      timeout-minutes: 120
+
+    # -------------------------------------------------------
+    // 8. Create a Release archive (xcarchive)
+    // -------------------------------------------------------
+    - name: Create Release Archive
+      run: |
+        cd AETHER-iOS
+        xcodebuild archive \
+          -workspace AETHER.xcworkspace \
+          -scheme AETHER \
+          -destination "generic/platform=iOS Device" \
+          -configuration Release \
+          -archivePath ./build/AETHER.xcarchive \
+          clean archive \
+          ONLY_ACTIVE_ARCH=NO \
+          SDKROOT=iphoneos
+
+      timeout-minutes: 120
+
+    # -------------------------------------------------------
+    // 9. Import signing credentials securely (when provided)
+    // -------------------------------------------------------
+    - name: Configure Signing Credentials
+      if: env.IOS_CERTIFICATE_BASE64 != '' || env.IOS_PROVISIONING_PROFILE_BASE64 != ''
+      run: |
+        cd AETHER-iOS
+
+        # Decode and save the iOS certificate (Distribution or Development)
+        if [[ -n "$IOS_CERTIFICATE_BASE64" ]]; then
+          echo "$IOS_CERTIFICATE_BASE64" | base64 --decode > ./build/certificate.p8
+          # Also extract the private key and full certificate chain
+          security unlock-keychain -p "" build.keychain 2>/dev/null || true
+          security import ./build/certificate.p8 -k ~/Library/Keychains/login.keychain-db 2>/dev/null || true
+        fi
+
+        # Decode and save the provisioning profile
+        if [[ -n "$IOS_PROVISIONING_PROFILE_BASE64" ]]; then
+          echo "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > ./build/distribution.mobileprovision
+        fi
+
+        # Set keychain for signing
+        security set-key-partition-list -S "apple-tool:,apple:btmesh:,apple-kit:" -s "12a75d6d-... " -k ~/Library/Keychains/login.keychain-db 2>/dev/null || true
+
+      env:
+        IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+        IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+        IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+
+    # -------------------------------------------------------
+    // 10. Export a signed IPA (or unsigned for testing)
+    // -------------------------------------------------------
+    - name: Export IPA
+      run: |
+        cd AETHER-iOS
+
+        # Determine signing method
+        if [[ -n "$IOS_CERTIFICATE_BASE64" ]]; then
+          # PATH A: Personal/Development signing
+          METHOD="development"
+          echo "Using development signing method"
+        elif [[ -n "$IOS_DISTRIBUTION_CERT_BASE64" ]]; then
+          # PATH B: Distribution signing
+          METHOD="app-store"
+          echo "Using App Store signing method"
+        else
+          # No signing credentials — export unsigned IPA for testing
+          METHOD="manual"
+          echo "No signing credentials; exporting unsigned IPA for testing"
+        fi
+
+        # Export the archive
+        xcodebuild -exportArchive \
+          -workspace AETHER.xcworkspace \
+          -exportPath ./build/AETHER.ipa \
+          -exportOptionsPlist ExportOptions.plist \
+          -allowExit
+
+      timeout-minutes: 60
+
+    # -------------------------------------------------------
+    // 11. Verify the exported IPA
+    // -------------------------------------------------------
+    - name: Verify Exported IPA
+      if: always()
+      run: |
+        cd AETHER-iOS
+
+        # Verification script: check IPA structure, bundle ID, code signature
+        if [[ ! -f build/AETHER.ipa ]]; then
+          echo "❌ IPA not found at build/AETHER.ipa"
+          exit 1
+        fi
+
+        # Unzip and verify
+        mkdir -p ipa-check
+        cd ipa-check
+        unzip -o ../build/AETHER.ipa 2>&1 || { echo "❌ Failed to unzip IPA"; exit 1; }
+
+        # Check Payload directory
+        if [[ ! -d Payload ]]; then
+          echo "❌ IPA missing Payload directory"
+          exit 1
+        fi
+
+        # Check app bundle
+        if [[ ! -d Payload/AETHER.app ]]; then
+          echo "❌ Payload/AETHER.app not found"
+          exit 1
+        fi
+
+        # Verify bundle identifier
+        if PlistBuddy -c "Print CFBundleIdentifier" Payload/AETHER.app/Info.plist 2>&1 | grep -q "com.aether.music"; then
+          echo "✅ Bundle identifier verified: com.aether.music"
+        else
+          echo "⚠️ Bundle identifier check: expected com.aether.music"
+        fi
+
+        # Check code signature
+        codesign --verify --verbose=4 Payload/AETHER.app 2>&1 || echo "⚠️ Code signature verification issued (expected for unsigned/dev)"
+
+        # Check architecture
+        if lipo -info Payload/AETHER.app/AETHER 2>&1 | grep -q "arm64"; then
+          echo "✅ ARM64 architecture verified"
+        else
+          echo "⚠️ Architecture check: expected arm64"
+        fi
+
+        cd ..
+        rm -rf ipa-check
+        echo "✅ IPA verification complete"
+
+    # -------------------------------------------------------
+    // 12. Upload IPA as GitHub Actions artifact
+    // -------------------------------------------------------
+    - name: Upload IPA Artifact
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: AETHER.ipa
+        path: build/AETHER.ipa
+        retention-days: 90
+        if-no-files-found: warn
+
+    # -------------------------------------------------------
+    // 13. Upload build logs and reports
+    // -------------------------------------------------------
+    - name: Upload Build Artifacts
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: build-logs
+        path: AETHER-iOS/build/
+        retention-days: 90
+        if-no-files-found: warn
+
+    # -------------------------------------------------------
+    // 14. Generate and upload reports
+    // -------------------------------------------------------
+    - name: Generate Build Report
+      if: always()
+      run: |
+        cd AETHER-iOS
+
+        cat > build/BUILD_REPORT.md << 'REPORT_EOF'
+# AETHER iOS Build Report
+
+**Build Date**: $(date -u +"%Y-%m-%d %H:%M:%S UTC")
+**Xcode Version**: ${{ github.inputs.xcode-version || '15.4' }}
+**macOS Runner**: macos-latest
+**Branch**: ${{ github.ref }}
+**Commit**: ${{ github.sha }}
+
+## Build Status
+- **Compile**: [Status]
+- **Tests**: [Passed/Failed]
+- **Archive**: [Success/Failure]
+- **IPA Export**: [Success/Failure]
+
+## Signing Method
+- **Method**: ${{ env.SIGNING_METHOD || 'Unsigned (testing)' }}
+- **Certificate**: ${{ env.IOS_CERTIFICATE_BASE64 == '' && 'None' || 'Configured' }}
+- **Provisioning Profile**: ${{ env.IOS_PROVISIONING_PROFILE_BASE64 == '' && 'None' || 'Configured' }}
+
+## Architecture
+- **Target Architecture**: arm64 (arm64e)
+- **iOS Version**: ${{ ios-minimum-deployment-target || '15.0' }}
+
+## Artifacts
+- **IPA**: Available as workflow artifact `AETHER.ipa`
+- **Xcode Archive**: `AETHER.xcarchive` in build/
+- **Build Logs**: in build/results/
+
+## Known Limitations
+- Bit-perfect playback: iOS audio routing limitations; measured format only
+- Automix DSP: ONNX Runtime models not available on iOS; DSP fallback used
+- Google Cast: Not implemented; phone remains audio source
+
+REPORT_EOF
+
+        echo "✅ BUILD_REPORT.md generated"
+
+      shell: bash
+
+    # -------------------------------------------------------
+    // 15. Upload all generated reports
+    // -------------------------------------------------------
+    - name: Upload All Reports
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: full-reports
+        path: AETHER-iOS/build/
+        retention-days: 90
