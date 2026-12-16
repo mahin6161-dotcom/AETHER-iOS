@@ -156,8 +156,8 @@ public final class AudioSessionManager {
         ) { [weak self] notification in
             guard let self = self,
                 let userInfo = notification.userInfo,
-                let optionsValue = userInfo["AVAudioSessionInterruptionOptionKey"] as? UInt,
-                let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue) else { return }
+                let optionsValue = userInfo["AVAudioSessionInterruptionOptionKey"] as? UInt else { return }
+            let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue)
 
             self.handleInterruption(
                 options: options,
@@ -174,7 +174,7 @@ public final class AudioSessionManager {
             let portType = output.portType
 
             switch portType {
-            case .speaker:
+            case .builtInSpeaker:
                 currentRoute = .speaker
             case .bluetoothA2DP,
                  .bluetoothLE:

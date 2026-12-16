@@ -122,10 +122,10 @@ public struct GlassKey: View {
 // MARK: - Pane (port from Android Pane)
 // Same glass with a deeper frost
 
-public struct GlassPane: View {
-    let content: () -> View
+public struct GlassPane<Content: View>: View {
+    let content: () -> Content
 
-    public init(@ViewBuilder content: @escaping () -> View) {
+    public init(@ViewBuilder content: @escaping () -> Content) {
         self.content = content
     }
 

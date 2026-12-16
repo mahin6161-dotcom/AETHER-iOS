@@ -135,7 +135,7 @@ public struct AetherTitle: ViewModifier {
         content
             .font(EBGaramond.medium)
             .foregroundColor(.aetherWhite)
-            .tracking(2)  // Slight tracking for capitals
+            .kerning(2)  // Slight tracking for capitals; available on iOS 15
     }
 }
 
