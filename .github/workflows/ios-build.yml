@@ -35,10 +35,13 @@ jobs:
       run: |
         xcodegen
 
-    - name: Setup Xcode
-      uses: maximilian/setup-xcode-action@v2
-      with:
-        xcode-version: ${{ inputs.xcode-version || '15.4' }}
+    - name: Select installed Xcode
+      run: |
+        set -euo pipefail
+        echo "Available Xcode installations:"
+        ls -d /Applications/Xcode*.app
+        xcode-select -p
+        xcodebuild -version
 
     - name: Resolve SPM dependencies
       run: |
@@ -153,7 +156,7 @@ jobs:
         # AETHER iOS Build Report
 
         **Build Date**: $(date -u +"%Y-%m-%d %H:%M:%S UTC")
-        **Xcode Version**: ${{ github.inputs.xcode-version || '15.4' }}
+        **Xcode Version**: installed version selected by the macOS runner
         **macOS Runner**: macos-latest
         **Branch**: ${{ github.ref }}
         **Commit**: ${{ github.sha }}
