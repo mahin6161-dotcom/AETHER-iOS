@@ -52,6 +52,10 @@ public struct EBGaramond {
 // A name all in capitals goes in the serif's capitals
 // Available: Regular, Medium, Bold, Black
 public struct Montserrat {
+    public static var small: Font {
+        .custom("Montserrat", size: 11)
+    }
+
     public static var regular: Font {
         .custom("Montserrat", size: 17)
     }

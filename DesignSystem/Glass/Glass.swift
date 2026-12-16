@@ -349,10 +349,6 @@ public struct HalftoneStatue: View {
         startTimer()
     }
 
-    deinit {
-        stopTimer()
-    }
-
     // MARK: - Timer Management
 
     private func startTimer() {

@@ -37,8 +37,7 @@ public struct HomeView: View {
                     // Recommendations section
                     VStack(alignment: .leading, spacing: 16) {
                         Text("Recommendations")
-                            .font(.AetherName())
-                            .foregroundColor(.aetherWhite)
+                            .aetherName()
 
                         // Placeholder recommendation cards
                         ForEach(0..<3, id: \.self) { _ in
@@ -52,7 +51,7 @@ public struct HomeView: View {
             }
 
             // Glass tab bar (single glass, never changed)
-            AetherTabBar(selection: $selection)
+            AetherTabBar(selection: $selection, tabs: AetherTabBar.default)
         }
         .background(Color.aetherBlack)
         .ignoresSafeArea()
@@ -95,10 +94,10 @@ struct RecommendationCard: View {
             // Text info
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.Montserrat.regular.size(14))
+                    .font(.custom("Montserrat", size: 14))
                     .foregroundColor(.aetherWhite)
                 Text(artist)
-                    .font(.Montserrat.small.size(11))
+                    .font(.custom("Montserrat", size: 11))
                     .foregroundColor(.aetherSilver)
             }
         }
