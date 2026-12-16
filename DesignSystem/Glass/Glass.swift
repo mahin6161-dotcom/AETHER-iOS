@@ -112,7 +112,6 @@ public struct GlassKey: View {
                     image
                         .renderingMode(.template)
                         .foregroundColor(.aetherWhite)
-                        .scaleToFit(24)  // Reasonable key size
                 }
             }
             .frame(width: 44, height: 44)  // Touch target size
@@ -152,13 +151,12 @@ public struct GlassControl: View {
     public var body: some View {
         Button(action: action) {
             Text(label)
-                .font(.Montserrat.capitals)  // Montserrat capitals
+                .font(Montserrat.bold)  // Montserrat bold for capitals
                 .foregroundColor(.aetherWhite)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(.ultraThinMaterial)  // Glass background
-                .clipShape(Capsule() // AETHER: but with plain edges, not over-extending
-                    .interpolation(.high))
+                .clipShape(Capsule())
                 .overlay(
                     // Lens rim draw: subtle rim when selected
                     RoundedRectangle(cornerRadius: 24)
@@ -226,10 +224,12 @@ extension View {
 
 // MARK: - TabItem
 
-public struct TabItem {
+public struct TabItem: Identifiable {
     let label: String
     let systemImage: String?
     let tag: Int
+
+    public var id: Int { tag }
 
     public init(label: String, systemImage: String? = nil, tag: Int) {
         self.label = label
@@ -288,7 +288,7 @@ public struct HalftoneLattice {
 
         // Pairings: each dot pairs with another; hand over without jump
         // Simplified pairing: dot i pairs with dot (i + 6) % 12 (opposite prints)
-        pairings = (0..<dotCount).map { (i, (i + 6) % dotCount) }
+        pairings = (0..<dotCount).map { i in (i, (i + 6) % dotCount) }
 
         // Print order: which print is currently active
         // Starts at 0, cycles through 0..<11
@@ -298,6 +298,10 @@ public struct HalftoneLattice {
     // Advance to next print in cycle
     mutating func advancePrint() {
         // Cycle print order
+        if !printOrder.isEmpty {
+            let first = printOrder.removeFirst()
+            printOrder.append(first)
+        }
     }
 }
 
@@ -315,8 +319,20 @@ public struct HalftoneLattice {
 
 // Simplified Halftone Statue view
 public struct HalftoneStatue: View {
-    let statues: [String]  // Names of 12 antique figures
-    let timer: Timer       // 9-second cycle timer
+    // 12 antique figures from AETHER
+    let statues: [String]
+
+    // Timer for 9-second cycle
+    @State private var cycleTimer: Timer?
+
+    // Current print index
+    @State private var currentPrintIndex = 0
+
+    // Lattice for positioning
+    @State private var lattice: HalftoneLattice?
+
+    // Animation state
+    @State private var animationProgress: CGFloat = 0
 
     public init() {
         // 12 antique figures from AETHER
@@ -326,11 +342,38 @@ public struct HalftoneStatue: View {
             "Statue 9", "Statue 10", "Statue 11", "Statue 12"
         ]
 
-        // Timer fires every 9 seconds for the dot morph cycle
-        self.timer = Timer.scheduledTimer(withTimeInterval: 9.0, repeats: true) { _ in
-            // Trigger halftone morph to next configuration
+        // Initialize lattice
+        self.lattice = HalftoneLattice(size: CGSize(width: 200, height: 200))
+
+        // Start timer for 9-second cycle
+        startTimer()
+    }
+
+    deinit {
+        stopTimer()
+    }
+
+    // MARK: - Timer Management
+
+    private func startTimer() {
+        stopTimer()
+
+        cycleTimer = Timer.scheduledTimer(withTimeInterval: 9.0, repeats: true) { _ in
+            // Advance to next print configuration
+            lattice?.advancePrint()
+            withAnimation(.spring(response: 1.5, damping: 0.8)) {
+                currentPrintIndex = (currentPrintIndex + 1) % statues.count
+                animationProgress = 0
+            }
         }
     }
+
+    private func stopTimer() {
+        cycleTimer?.invalidate()
+        cycleTimer = nil
+    }
+
+    // MARK: - Body
 
     public var body: some View {
         GeometryReader { geometry in
@@ -338,19 +381,55 @@ public struct HalftoneStatue: View {
                 // Pure black background
                 Color.aetherBlack
 
-                // Dot morph mesh (simplified: circles representing dots)
-                ForEach(0..<12, id: \.self) { i in
-                    Circle()
-                        .fill(.white)
-                        .frame(width: 8, height: 8)
-                        .position(
-                            x: geometry.size.width / 2,
-                            y: geometry.size.height / 2
-                        )
+                // Dot morph mesh
+                if let lattice = lattice {
+                    ForEach(0..<12, id: \.self) { i in
+                        Circle()
+                            .fill(.white)
+                            .frame(width: 8, height: 8)
+                            .position(
+                                x: geometry.size.width / 2 + lattice.dotPositions[i].x,
+                                y: geometry.size.height / 2 + lattice.dotPositions[i].y
+                            )
+                    }
+                }
+
+                // Selected statue label (subtle)
+                VStack {
+                    Spacer()
+                    Text(statues[currentPrintIndex])
+                        .font(Montserrat.bold)
+                        .foregroundColor(.aetherWhite.opacity(0.7))
+                        .padding(8)
+                        .background(.ultraThinMaterial)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
             }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .onAppear {
+                // Ensure timer is started on appear
+                startTimer()
+            }
+            .onDisappear {
+                // Invalidate timer on disappear
+                stopTimer()
+            }
         }
-        .background(Color.aetherBlack)
+    }
+}
+
+// MARK: - Halftone Animator (port from Android)
+// Custom spring animation helper for halftone statue
+
+public class HalftoneAnimator {
+    // Spring animation with named response and damping
+    public static func spring(response: CGFloat = 1.5, damping: CGFloat = 0.8) -> Animation {
+        Animation.spring(response: response, damping: damping)
+    }
+
+    // Quick spring for subtle transitions
+    public static func quickSpring() -> Animation {
+        Animation.spring(response: 0.8, damping: 0.9)
     }
 }
 
@@ -366,11 +445,8 @@ public struct AmbientLight: View {
     // Current song's dominant colour from artwork
     let dominantColor: Color
 
-    // Animation state
-    @State private var blob1Phase: Double = 0
-    @State private var blob2Phase: Double = 0
-    @State private var blob3Phase: Double = 0
-    @State private var blob4Phase: Double = 0
+    // Animation state - use array for blob phases
+    @State private var blobPhases: [Double] = [0, 0, 0, 0]
 
     // Orbit speeds (per Android: 1, -0.7, 0.85, -1.15)
     // One turn of drift every 32 s
@@ -378,6 +454,14 @@ public struct AmbientLight: View {
 
     // Drift period: 32 seconds per full turn
     let driftPeriod: Double = 32.0
+
+    // Blob positions from Android
+    let blobPositions = [
+        CGPoint(x: 0.20, y: 0.25),
+        CGPoint(x: 0.80, y: 0.20),
+        CGPoint(x: 0.75, y: 0.80),
+        CGPoint(x: 0.25, y: 0.75)
+    ]
 
     public init(dominantColor: Color) {
         self.dominantColor = dominantColor
@@ -392,8 +476,8 @@ public struct AmbientLight: View {
                         .fill(dominantColor)
                         .frame(width: 100, height: 100)
                         .position(
-                            x: geometry.size.width / 2 + 200 * cos(blobPhases[i]),
-                            y: geometry.size.height / 2 + 200 * sin(blobPhases[i])
+                            x: geometry.size.width * blobPositions[i].x + 200 * cos(blobPhases[i]),
+                            y: geometry.size.height * blobPositions[i].y + 200 * sin(blobPhases[i])
                         )
                 }
 
@@ -406,23 +490,17 @@ public struct AmbientLight: View {
             }
             .background(Color.aetherBlack)
             .onAppear {
-                // Start animation: phasese advance based on driftPeriod
+                // Start animation: phases advance based on driftPeriod
                 let stepsPerSecond = 30.0  // ~30 fps animation
                 Timer.scheduledTimer(withTimeInterval: 1.0 / stepsPerSecond, repeats: true) { _ in
                     // Advance each blob's phase based on its speed
-                    // Speed 1: +1 per step, speed -0.7: -0.7 per step, etc.
                     for i in 0..<4 {
                         let speed = orbitSpeeds[i]
                         let phaseChange = speed / stepsPerSecond
-                        // Update stored state (would need @State var array in full impl)
+                        blobPhases[i] += phaseChange
                     }
                 }
             }
-    }
-
-    // Computed phases (would be @State vars in full implementation)
-    private var blobPhases: [Double] {
-        // Placeholder: compute from timer/animation state
-        return [0, 0, 0, 0]
+        }
     }
 }

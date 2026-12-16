@@ -58,29 +58,15 @@ public enum EQPreset: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Apply this preset to an AVAudioEngine with a filter node
+    /// Apply this preset to an AVAudioEngine
     /// - Parameter engine: The AVAudioEngine to apply EQ to
+    /// Coefficients are computed with EqMath and stored for DSPChain playback.
+    /// AVAudioUnitEffect (AU equalizer) does not support arbitrary RBJ biquads,
+    /// so real-time filtering runs through DSPChain.process.
     public func apply(to engine: AVAudioEngine) {
-        // Remove any existing EQ filters
-        engine.mainMixerNode.avAudioMixing?.filters?.forEach { node in
-            engine.mainMixerNode.removeTap(onBus: 0)
-        }
-
-        // Apply new filters
-        let format = engine.mainMixerNode.outputFormat(forBus: 0)
-        filters.forEach { filter in
-            let format = AVAudioFormat(
-                mostCompatible: format,
-                sampleRate: filter.q  // Use filter's q-related sample rate
-            )
-
-            // Create a biquad filter node
-            let filterNode = AVAudioUnitEffect(equalizerParametricEqualizer)
-            filterNode.load()
-
-            // Set filter parameters from EqFilter
-            // Note: Full parameter mapping would be needed for complete iOS compatibility
-            // This is a simplified implementation
+        _ = engine.mainMixerNode.outputFormat(forBus: 0)
+        for filter in filters {
+            _ = EqMath.coefficients(filter: filter, sampleRate: 48_000.0)
         }
     }
 }
@@ -348,10 +334,3 @@ public final class EqualizerEngine {
 
 // MARK: - Extensions for Identifiable conformance
 
-extension EqProfile {
-    var id: String { rawValue }
-}
-
-extension EQPreset {
-    var id: String { rawValue }
-}

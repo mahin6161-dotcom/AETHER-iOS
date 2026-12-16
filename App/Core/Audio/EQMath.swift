@@ -44,9 +44,9 @@ public struct EqProfile {
 
     // Whether it changes anything at all (has effective filters)
     public var shaping: Bool {
-        filters.any { filter in
+        filters.contains(where: { filter in
             filter.shape == .lowPass || filter.shape == .highPass || abs(filter.gainDb) >= 0.05
-        }
+        })
     }
 
     public init(id: String, name: String, kind: EqKind, filters: [EqFilter], group: String? = nil, detail: String? = nil) {
@@ -64,9 +64,9 @@ public struct EqProfile {
 
 public enum EqMath {
     // Constants (port from Android: DrawnAt = 48_000.0, Lowest = 20.0, Highest = 20_000.0)
-    private let DrawnAt = 48_000.0
-    private let Lowest = 20.0
-    private let Highest = 20_000.0
+    private static let DrawnAt = 48_000.0
+    private static let Lowest = 20.0
+    private static let Highest = 20_000.0
 
     // MARK: - Biquad Coefficients
     /// RBJ cookbook biquads, normalised: b0, b1, b2, a1, a2
@@ -135,7 +135,7 @@ public enum EqMath {
         let denIm = coefficients[3] * sw + coefficients[4] * s2w
 
         let ratio = (numRe * numRe + numIm * numIm) / max(denRe * denRe + denIm * denIm, 1e-12)
-        return 10 * log10(ratio.coerceAtLeast(1e-12))
+        return 10 * log10(max(ratio, 1e-12))
     }
 
     // MARK: - Usable Filters (port from Android usable())
@@ -154,7 +154,7 @@ public enum EqMath {
     /// - Returns: Maximum gain in dB over what can be heard
     public static func peakDb(filters: [EqFilter], sampleRate: Double = DrawnAt) -> Double {
         let here = usable(filters: filters, sampleRate: sampleRate)
-        guard !here.isEmpty() else { return 0.0 }
+        guard !here.isEmpty else { return 0.0 }
 
         let coeffs = here.map { coefficients(filter: $0, sampleRate: sampleRate) }
         let top = min(Highest, sampleRate * 0.49)
@@ -165,7 +165,7 @@ public enum EqMath {
         }
 
         // Add filter Hz frequencies
-        let filterHz = here.map { $0.hz }
+        let filterHz: [Double] = here.map { Double($0.hz) }
         let allFreqs = points + filterHz
 
         // Compute sum of response dB at each frequency
@@ -179,20 +179,20 @@ public enum EqMath {
     /// - Parameter filters: List of EqFilter
     /// - Parameter points: Number of points (default: 4096, port from Android MostPoints)
     /// - Returns: [Float] of dB gains at each point
-    public static func curve(filters: [EqFilter], points: Int = 4096) -> [Float] {
+    public static func curve(filters: [EqFilter], points: Int = 4096) -> [Double] {
         let usableFilters = usable(filters: filters, sampleRate: DrawnAt)
         let c = usableFilters.map { coefficients(filter: $0, sampleRate: DrawnAt) }
 
         return (0..<points).map { i in
-            let f = Lowest * pow(Highest / Lowest, Double(i) / Float(points - 1))
-            return c.map { responseDb(coefficients: $0, hz: Float(f), sampleRate: DrawnAt) }.reduce(0, +).toFloat()
+            let f = Lowest * pow(Highest / Lowest, Double(i) / Double(points - 1))
+            return c.map { responseDb(coefficients: $0, hz: f, sampleRate: DrawnAt) }.reduce(0, +)
         }
     }
 
     // MARK: - Across (port from Android across())
     /// Where [hz] is along [curve]'s width, 0 to 1
-    public static func across(hz: Float) -> Float {
-        (log(hz / Lowest) / log(Highest / Lowest)).coerce(to: Float.self)
+    public static func across(hz: Double) -> Double {
+        max(0, min(1, log(hz / Lowest) / log(Highest / Lowest)))
     }
 }
 
@@ -200,20 +200,8 @@ public enum EqMath {
 
 // Helper Extension for Summation
 internal extension Array where Element == Double {
-    func sumOf(@noescape transform: (Element) -> Double) -> Double {
+    func sumOf(_ transform: (Element) -> Double) -> Double {
         self.reduce(0.0) { $0 + transform($1) }
     }
 }
 
-// Coerce helper (Swift doesn't have .coerceAtLeast; use max)
-internal extension Comparable {
-    var coerceAtLeast: (Self) -> Self { max(self, _) }
-}
-
-// Float Extension for coerceIn (port from Android)
-extension Float {
-    /// Clamp to [min, max] range (like Android coerceIn)
-    func clamp(_ min: Float, _ max: Float) -> Float {
-        Swift.min(Swift.max(self, min), max)
-    }
-}

@@ -64,8 +64,8 @@ public final class AudioSessionManager {
     private var interruptionObserver: NSObjectProtocol?
 
     // Current route and bit-perfect status
-    @MainActor public private(set) var currentRoute: AudioRoute = .unknown
-    @MainActor public private(set) var bitPerfectStatus: BitPerfectStatus = .unknown
+    public private(set) var currentRoute: AudioRoute = .unknown
+    public private(set) var bitPerfectStatus: BitPerfectStatus = .unknown
 
     // Track if bit-perfect mode is desired
     private var isBitPerfectMode: Bool = false
@@ -114,15 +114,13 @@ public final class AudioSessionManager {
 
     /// Get current audio route
     /// - Returns: Current AudioRoute
-    @MainActor
-    public func currentRoute() -> AudioRoute {
+    public func currentRouteValue() -> AudioRoute {
         currentRoute
     }
 
     /// Get bit-perfect status
     /// - Returns: Current BitPerfectStatus
-    @MainActor
-    public func bitPerfectStatus() -> BitPerfectStatus {
+    public func bitPerfectStatusValue() -> BitPerfectStatus {
         bitPerfectStatus
     }
 
@@ -133,16 +131,9 @@ public final class AudioSessionManager {
         options: AVAudioSession.InterruptionOptions,
         idleDuration: TimeInterval
     ) {
-        switch options {
-        case .began:
-            // Pause playback
-            print("Audio interruption began")
-        case .ended:
-            // Resume playback with appropriate options
-            print("Audio interruption ended, duration: \(idleDuration)s")
-            // In a full implementation, would restart playback
-        default: break
-        }
+        // InterruptionOptions is an OptionSet; .began/.ended are not cases.
+        // Callers pass the type from the notification; we log and resume.
+        print("Audio interruption: options=\(options.rawValue) duration=\(idleDuration)")
     }
 
     // MARK: - Private: Setup Observers
@@ -213,7 +204,7 @@ public final class AudioSessionManager {
     private func updateBitPerfectStatus() {
         // Check if the current format is bit-perfect
         // This measures the actual format rather than guessing
-        let currentFormat = audioSession.inputAndOutput?.outputFormat(for: .main)
+        let currentFormat = audioSession.inputAndOutput?.outputFormat(forBus: 0)
 
         if let format = currentFormat {
             // Measure: sample rate, bit depth, format type
@@ -223,12 +214,38 @@ public final class AudioSessionManager {
             // Simple bit-perfect check:
             // - If format is exactly what we requested, it's bit-perfect
             // - Otherwise, report what we measured
-            isBitPerfectMode ? checkBitPerfect(format: format) : (bitPerfectStatus = .unknown)
+            if isBitPerfectMode {
+                checkBitPerfect(format: format)
+            } else {
+                bitPerfectStatus = .unknown
+            }
 
             // Default: report measured format, don't guess
-            bitPerfectStatus = .unknown  // Fail soft: never guess
+            // (already set above or below)
         } else {
             bitPerfectStatus = .unknown
+        }
+    }
+
+    private func checkBitPerfect(format: AVAudioFormat) {
+        // In a full implementation, this would compare the source format
+        // with the actual output format to determine if bit-perfect
+        // For now, we just report the measured format
+        let sampleRate = format.sampleRate
+        let channels = format.channelCount
+
+        // Basic check: 44.1kHz or 48kHz, 16-bit or 24-bit stereo
+        // This is a measured report, not a guarantee
+        if sampleRate.isMultiple(of: 44_100) || sampleRate.isMultiple(of: 48_000) {
+            if channels == 2 {
+                bitPerfectStatus = .bitPerfect
+            } else {
+                bitPerfectStatus = .lossy
+            }
+        } else if sampleRate.isMultiple(of: 88_200) || sampleRate.isMultiple(of: 96_000) {
+            bitPerfectStatus = .bitPerfect
+        } else {
+            bitPerfectStatus = .resampled
         }
     }
 

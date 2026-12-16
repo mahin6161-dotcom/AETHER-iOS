@@ -48,7 +48,7 @@ public struct EBGaramond {
     }
 }
 
-// Montserrat capitsals: For names of things (tracks, settings, menu entries)
+// Montserrat: For names of things (tracks, settings, menu entries)
 // A name all in capitals goes in the serif's capitals
 // Available: Regular, Medium, Bold, Black
 public struct Montserrat {
@@ -68,9 +68,9 @@ public struct Montserrat {
         .custom("Montserrat-Black", size: 32)
     }
 
-    // Capitals variant (all caps)
+    // Capitals variant (all caps) - use .capitalize() modifier in SwiftUI
     public static var capitalized: Font {
-        .custom("Montserrat", size: 17)  // Applied with .capitalize() in SwiftUI
+        .custom("Montserrat", size: 17)
     }
 }
 
@@ -148,7 +148,6 @@ public struct AetherCaption: ViewModifier {
         content
             .font(.Montserrat.regular)
             .foregroundColor(.aetherSilver)
-            .font(.caption)
     }
 }
 

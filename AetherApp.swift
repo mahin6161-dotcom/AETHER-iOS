@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct AETHER: Scene {
+struct AETHER: App {
     var body: some Scene {
         WindowGroup {
             ContentView()

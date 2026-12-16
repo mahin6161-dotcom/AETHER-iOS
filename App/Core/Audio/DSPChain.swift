@@ -11,10 +11,10 @@ import AVFoundation
 
 public final class DSPChain {
     // MARK: - Properties
-    public private(setvar filters: [EqFilter] = []       // Equaliser filters in chain
-    public private(setvar automixFilters: [AutomixFilter] = []  // Automix filters
-    public private(setvar meterPeak: Float = 0.0)      // Current peak meter value
-    public private(setvar meterRMS: Float = 0.0)       // Current RMS meter value
+    public private(set) filters: [EqFilter] = []       // Equaliser filters in chain
+    public private(set) automixFilters: [AutomixFilter] = []  // Automix filters
+    public private(set) meterPeak: Float = 0.0      // Current peak meter value
+    public private(set) meterRMS: Float = 0.0       // Current RMS meter value
 
     // Internal state
     private var sampleRate: Double = 48_000.0
